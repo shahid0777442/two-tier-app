@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laptop Store</title>
+<style>
+  :root { --bg:#f4f6fa; --card:#fff; --ink:#1c2333; --muted:#6b7280; --brand:#2563eb; --danger:#dc2626; --line:#e5e7eb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--ink); color:#fff; padding:18px 24px; }
+  header h1 { margin:0; font-size:1.3rem; }
+  header small { color:#9ca3af; }
+  main { max-width:1100px; margin:24px auto; padding:0 16px; display:grid; gap:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  h2 { margin:0 0 12px; font-size:1.05rem; }
+  form.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+  label { font-size:.78rem; color:var(--muted); display:block; margin-bottom:3px; }
+  input { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-size:.95rem; }
+  button, .btn { padding:8px 14px; border:0; border-radius:8px; background:var(--brand); color:#fff; font-size:.9rem; cursor:pointer; text-decoration:none; display:inline-block; }
+  button.danger { background:var(--danger); }
+  button.ghost, .btn.ghost { background:#e5e7eb; color:var(--ink); }
+  .actions { display:flex; gap:6px; align-items:center; }
+  .actions form { margin:0; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; }
+  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; }
+  .flash { background:#dcfce7; color:#166534; padding:10px 14px; border-radius:8px; }
+  .low { color:var(--danger); font-weight:600; }
+  .searchbar { display:flex; gap:8px; }
+  .scroll { overflow-x:auto; }
+  .empty { color:var(--muted); text-align:center; padding:24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>💻 Laptop Store</h1>
+  <small>Two-tier app: Flask + MySQL on Kubernetes (KIND)</small>
+</header>
+<main>
+  {% with messages = get_flashed_messages() %}
+    {% for m in messages %}<div class="flash">{{ m }}</div>{% endfor %}
+  {% endwith %}
+
+  <section class="card">
+    <h2>{{ 'Laptop edit karein' if edit else 'Naya laptop add karein' }}</h2>
+    <form class="grid" method="post" action="{{ url_for('edit', laptop_id=edit.id) if edit else url_for('add') }}">
+      <div><label>Brand</label><input name="brand" required value="{{ edit.brand if edit else '' }}"></div>
+      <div><label>Model</label><input name="model" required value="{{ edit.model if edit else '' }}"></div>
+      <div><label>Processor</label><input name="processor" required value="{{ edit.processor if edit else '' }}"></div>
+      <div><label>RAM (GB)</label><input name="ram_gb" type="number" min="1" required value="{{ edit.ram_gb if edit else '' }}"></div>
+      <div><label>Storage (GB)</label><input name="storage_gb" type="number" min="1" required value="{{ edit.storage_gb if edit else '' }}"></div>
+      <div><label>Price ($)</label><input name="price" type="number" step="0.01" min="0" required value="{{ edit.price if edit else '' }}"></div>
+      <div><label>Stock</label><input name="stock" type="number" min="0" required value="{{ edit.stock if edit else '' }}"></div>
+      <div style="align-self:end" class="actions">
+        <button type="submit">{{ 'Update' if edit else 'Add' }}</button>
+        {% if edit %}<a class="btn ghost" href="{{ url_for('index') }}">Cancel</a>{% endif %}
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Inventory ({{ laptops|length }})</h2>
+    <form class="searchbar" method="get" action="{{ url_for('index') }}" style="margin-bottom:12px">
+      <input name="q" placeholder="Brand, model ya processor search karein" value="{{ q }}">
+      <button type="submit">Search</button>
+      {% if q %}<a class="btn ghost" href="{{ url_for('index') }}">Clear</a>{% endif %}
+    </form>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>#</th><th>Brand</th><th>Model</th><th>Processor</th><th>RAM</th><th>Storage</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+      <tbody>
+      {% for l in laptops %}
+        <tr>
+          <td>{{ l.id }}</td>
+          <td>{{ l.brand }}</td>
+          <td>{{ l.model }}</td>
+          <td>{{ l.processor }}</td>
+          <td>{{ l.ram_gb }} GB</td>
+          <td>{{ l.storage_gb }} GB</td>
+          <td>${{ '%.2f'|format(l.price) }}</td>
+          <td class="{{ 'low' if l.stock < 5 else '' }}">{{ l.stock }}</td>
+          <td class="actions">
+            <a class="btn ghost" href="{{ url_for('edit', laptop_id=l.id) }}">Edit</a>
+            <form method="post" action="{{ url_for('delete', laptop_id=l.id) }}" onsubmit="return confirm('Delete karein?')">
+              <button class="danger" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="empty">Koi laptop nahi mila.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+</main>
+</body>
+</html>

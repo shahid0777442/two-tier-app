@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flask-deployment
+  namespace: flask-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: flask}
+  template:
+    metadata:
+      labels: {app: flask}
+    spec:
+      containers:
+        - name: flask
+          image: shahid00777/flask-two-tier:latest   # replace with your Docker Hub image
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 5000
+          env:
+            - {name: MYSQL_HOST, value: mysql.mysql-db.svc.cluster.local}
+            # Must be set explicitly: a Service named "mysql" makes Kubernetes inject
+            # MYSQL_PORT=tcp://<ip>:3306, which breaks int(os.getenv("MYSQL_PORT")).
+            - {name: MYSQL_PORT, value: "3306"}
+            - {name: MYSQL_USER, value: root}
+            - {name: MYSQL_DATABASE, value: devops}
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: mysql-secret, key: password}
